@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+
+# Réglages locaux de l'éditeur et de Claude Code
+.claude/
+.vscode/
+.idea/
+
+# Ancienne version (formulaire, historique, graphique), gardée en local seulement
+archive/
+
+# Node (aucune dépendance, mais au cas où)
+node_modules/
+
+# Relevés bancaires réels : ne jamais les versionner (le relevé d'exemple est dans tests/fixtures/)
+*.releve.pdf
+releve*.pdf
+!tests/fixtures/releve-exemple.pdf
+*.coffre.json

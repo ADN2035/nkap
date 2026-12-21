@@ -1,0 +1,71 @@
+BANQUE EXEMPLE - RELEVE DE COMPTE                     Compte cheques ****4821
+Periode du 1 octobre 2026 au 30 novembre 2026
+
+Date      Description                                    Retraits       Depots          Solde
+          Solde d'ouverture                                                             1 245,30
+01 oct    BOURSE ETUDES - DEPOT DIRECT                                  1 000,00       2 245,30
+01 oct    LOYER - PAIEMENT PREAUTORISE                       700,00                    1 545,30
+02 oct    IGA EXTRA #8123                                     82,30                    1 463,00
+03 oct    STM OPUS MENSUEL                                    97,00                    1 366,00
+04 oct    DOORDASH*MAMIE CLAFOUTIS                            25,28                    1 340,72
+05 oct    TIM HORTONS #2231                                    7,39                    1 333,33
+06 oct    SKIPTHEDISHES 1234                                  27,51                    1 305,82
+08 oct    VIREMENT INTERAC RECU A. EXEMPLE                                250,00       1 555,82
+09 oct    SPOTIFY P1A2B3C4                                    11,99                    1 543,83
+09 oct    DOORDASH*MAMIE CLAFOUTIS                            20,16                    1 523,67
+10 oct    HYDRO-QUEBEC PPA                                    55,00                    1 468,67
+11 oct    MAXI #8844                                          81,02                    1 387,65
+12 oct    VIDEOTRON INTERNET PPA                              50,00                    1 337,65
+13 oct    DOORDASH*MAMIE CLAFOUTIS                            27,64                    1 310,01
+14 oct    AUDIBLE*AB12CD                                      14,95                    1 295,06
+15 oct    PAIE COLLEGE SECONDAIRE DEPOT DIRECT                            750,00       2 045,06
+16 oct    TIM HORTONS #2231                                    8,13                    2 036,93
+17 oct    UBER* EATS PENDING                                  37,21                    1 999,72
+18 oct    IGA EXTRA #8123                                     52,42                    1 947,30
+19 oct    DOORDASH*MAMIE CLAFOUTIS                            23,33                    1 923,97
+19 oct    AMAZON.CA*2K4LL                                     23,47                    1 900,50
+20 oct    ASSURANCE HABITATION                                30,00                    1 870,50
+21 oct    NETFLIX.COM 866-579-7172                            16,99                    1 853,51
+22 oct    VIREMENT INTERAC RECU A. EXEMPLE                                250,00       2 103,51
+23 oct    SKIPTHEDISHES 1234                                  26,65                    2 076,86
+24 oct    TIM HORTONS #2231                                    8,28                    2 068,58
+25 oct    DON GREENPEACE CANADA                               20,00                    2 048,58
+26 oct    DOORDASH*MAMIE CLAFOUTIS                            37,84                    2 010,74
+27 oct    MAXI #8844                                          73,21                    1 937,53
+28 oct    UBER* EATS PENDING                                  23,15                    1 914,38
+29 oct    VIREMENT ENTRE COMPTES VERS CELI                   100,00                    1 814,38
+31 oct    PAIE COLLEGE SECONDAIRE DEPOT DIRECT                            750,00       2 564,38
+01 nov    BOURSE ETUDES - DEPOT DIRECT                                  1 000,00       3 564,38
+01 nov    LOYER - PAIEMENT PREAUTORISE                       700,00                    2 864,38
+02 nov    MAXI #8844                                          71,95                    2 792,43
+03 nov    STM OPUS MENSUEL                                    97,00                    2 695,43
+04 nov    SKIPTHEDISHES 1234                                  26,10                    2 669,33
+05 nov    TIM HORTONS #2231                                    5,78                    2 663,55
+06 nov    UBER* EATS PENDING                                  30,14                    2 633,41
+08 nov    VIREMENT INTERAC RECU A. EXEMPLE                                250,00       2 883,41
+09 nov    SPOTIFY P1A2B3C4                                    11,99                    2 871,42
+09 nov    DOORDASH*MAMIE CLAFOUTIS                            23,94                    2 847,48
+10 nov    HYDRO-QUEBEC PPA                                    56,00                    2 791,48
+11 nov    MAXI #8844                                          65,31                    2 726,17
+12 nov    VIDEOTRON INTERNET PPA                              50,00                    2 676,17
+13 nov    UBER* EATS PENDING                                  20,14                    2 656,03
+14 nov    AUDIBLE*AB12CD                                      14,95                    2 641,08
+15 nov    PAIE COLLEGE SECONDAIRE DEPOT DIRECT                            750,00       3 391,08
+16 nov    TIM HORTONS #2231                                    8,98                    3 382,10
+17 nov    SKIPTHEDISHES 1234                                  38,17                    3 343,93
+18 nov    IGA EXTRA #8123                                     58,73                    3 285,20
+19 nov    DOORDASH*MAMIE CLAFOUTIS                            39,81                    3 245,39
+19 nov    AMAZON.CA*2K4LL                                     45,92                    3 199,47
+20 nov    ASSURANCE HABITATION                                30,00                    3 169,47
+21 nov    NETFLIX.COM 866-579-7172                            16,99                    3 152,48
+22 nov    VIREMENT INTERAC RECU A. EXEMPLE                                250,00       3 402,48
+23 nov    SKIPTHEDISHES 1234                                  34,92                    3 367,56
+24 nov    TIM HORTONS #2231                                    6,11                    3 361,45
+25 nov    DON GREENPEACE CANADA                               20,00                    3 341,45
+26 nov    UBER* EATS PENDING                                  38,35                    3 303,10
+27 nov    IGA EXTRA #8123                                     48,65                    3 254,45
+28 nov    SKIPTHEDISHES 1234                                  22,68                    3 231,77
+29 nov    VIREMENT ENTRE COMPTES VERS CELI                   100,00                    3 131,77
+30 nov    PAIE COLLEGE SECONDAIRE DEPOT DIRECT                            750,00       3 881,77
+
+          Solde de fermeture                                                            3 881,77
