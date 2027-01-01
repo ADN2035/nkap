@@ -1,6 +1,6 @@
 {
   "name": "nkap",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Know before you spend. A private, installable budget app: every income split into 6 jars, encrypted on your device, with a demanding rules-based copilot.",
   "private": true,
   "type": "module",

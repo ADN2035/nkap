@@ -2,7 +2,7 @@
    protection par mot de passe (plus tard, en feuille), déverrouillage et récupération. */
 
 import { L, setLang, isEnglish } from '../lib/i18n.js';
-import { h, mount, logo, icon, busy, toast, openSheet } from '../lib/dom.js';
+import { h, mount, logo, icon, busy, toast, openSheet, saveFile } from '../lib/dom.js';
 import { setCurrency } from '../lib/format.js';
 import * as vault from '../data/vault.js';
 import { defaultState, detectCurrency, DEFAULT_JARS } from '../data/model.js';
@@ -53,7 +53,8 @@ export function showWelcome() {
 }
 
 function openExisting() {
-  const fileInput = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
+  // Pas de filtre « accept » : Android griserait une sauvegarde passée par Drive ou un courriel. loadBackup() vérifie.
+  const fileInput = h('input', { type: 'file', hidden: true });
   openSheet((close) => {
     const error = h('p', { class: 'form-error', role: 'alert' });
     fileInput.addEventListener('change', async () => {
@@ -129,6 +130,7 @@ function showJars() {
 
 /** Feuille en deux temps. `reason` explique pourquoi on la demande ; `onDone` suit la protection. */
 export function protectSheet({ reason, onDone } = {}) {
+  let showingKey = false; // la clé de secours n'est montrée qu'une fois : un « retour » ne doit pas la faire disparaître
   openSheet((close) => {
     const body = h('div', { class: 'sheet-body' });
     const pw = passwordField('pw', L('Mot de passe', 'Password'), 'new-password');
@@ -148,6 +150,7 @@ export function protectSheet({ reason, onDone } = {}) {
         const restore = busy(submit, L('Chiffrement…', 'Encrypting…'));
         try {
           const key = await vault.protect(pw.input.value, remember.input.checked);
+          showingKey = true;
           body.replaceChildren(...recoveryStep(key, () => { close(); onDone?.(); }));
         } catch (err) {
           restore();
@@ -164,7 +167,7 @@ export function protectSheet({ reason, onDone } = {}) {
       form);
     requestAnimationFrame(() => pw.input.focus());
     return body;
-  });
+  }, { locked: () => showingKey });
 }
 
 function recoveryStep(key, done) {
@@ -173,9 +176,7 @@ function recoveryStep(key, done) {
   confirm.addEventListener('change', () => (next.disabled = !confirm.checked));
   const download = () => {
     const blob = new Blob([L(`Nkap — clé de secours\n\n${key}\n\nGarde-la en lieu sûr. Elle permet d'ouvrir ton budget si tu oublies ton mot de passe.\n`, `Nkap — recovery key\n\n${key}\n\nKeep it somewhere safe. It opens your budget if you forget your password.\n`)], { type: 'text/plain' });
-    const a = h('a', { href: URL.createObjectURL(blob), download: L('nkap-cle-de-secours.txt', 'nkap-recovery-key.txt') });
-    a.click();
-    URL.revokeObjectURL(a.href);
+    saveFile(blob, L('nkap-cle-de-secours.txt', 'nkap-recovery-key.txt'));
   };
   return [
     h('h2', { class: 'sheet-title', text: L('Ta clé de secours', 'Your recovery key') }),
@@ -197,6 +198,17 @@ export function requireProtection(reason, then) {
 }
 
 /* ---------- Budget perdu : coffre local dont la clé a disparu ---------- */
+
+/** Le stockage de l'appareil ne répond pas : le budget est peut-être intact, on ne propose donc rien qui l'efface. */
+export function showUnreadable() {
+  mount(screen(
+    h('div', { class: 'screen-head center' },
+      h('div', { class: 'brand-mark small' }, logo()),
+      h('h1', { class: 'title1', text: L('Je n’arrive pas à lire ton budget', 'I can’t read your budget') }),
+      h('p', { class: 'lead-sm', text: L('Le stockage de cet appareil ne répond pas. Rien n’a été effacé. Ferme Nkap, rouvre-le, et vérifie qu’il reste de la place.', 'This device’s storage isn’t responding. Nothing was erased. Close Nkap, open it again, and check that there is space left.') })),
+    h('div', { class: 'screen-footer' },
+      h('button', { class: 'btn btn-primary', type: 'button', onclick: () => location.reload() }, L('Réessayer', 'Try again')))));
+}
 
 export function showLost() {
   mount(screen(

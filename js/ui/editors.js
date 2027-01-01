@@ -7,6 +7,7 @@ import { money, money0, normalize, todayISO, monthName, capitalize, parseMoney, 
 import * as vault from '../data/vault.js';
 import { uid, suggestions, ACCOUNT_KINDS, accountKindLabel, JARS, jarName } from '../data/model.js';
 import { monthlyCharges, monthlyReserves, chargeJar, snapshot, goalStatus } from '../logic/budget.js';
+import { postDueCharges } from '../data/ledger.js';
 import { guessCategory } from '../logic/parser.js';
 import { formSheet } from './forms.js';
 
@@ -59,6 +60,7 @@ export const EDITORS = {
       }
       if (item) Object.assign(item, value);
       else s.charges.push({ id: uid(), ...value, since: todayISO() });
+      postDueCharges(s); // une charge qui passe aujourd'hui se voit tout de suite, pas à la prochaine ouverture
     },
     remove: (s, id) => { s.charges = s.charges.filter((c) => c.id !== id); },
     footer: (s) => s.charges.length > 0 && h('p', { class: 'editor-total', text: L(`Total : ${money(monthlyCharges(s))} par mois`, `Total: ${money(monthlyCharges(s))} a month`) }),

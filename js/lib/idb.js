@@ -10,14 +10,34 @@ function open() {
     dbPromise = new Promise((resolve, reject) => {
       const req = indexedDB.open(DB_NAME, 1);
       req.onupgradeneeded = () => req.result.createObjectStore(STORE);
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const db = req.result;
+        // Android peut couper la connexion quand l'application dort : la suivante en rouvre une.
+        db.onclose = () => (dbPromise = null);
+        db.onversionchange = () => { db.close(); dbPromise = null; };
+        resolve(db);
+      };
+      req.onerror = () => {
+        dbPromise = null; // une ouverture ratée ne doit pas bloquer les suivantes
+        reject(req.error);
+      };
     });
   }
   return dbPromise;
 }
 
 async function run(mode, action) {
+  try {
+    return await attempt(mode, action);
+  } catch (e) {
+    // Connexion coupée sans prévenir : on rouvre et on réessaie une seule fois.
+    if (!['InvalidStateError', 'UnknownError', 'AbortError'].includes(e?.name)) throw e;
+    dbPromise = null;
+    return attempt(mode, action);
+  }
+}
+
+async function attempt(mode, action) {
   const db = await open();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, mode);

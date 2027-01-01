@@ -1,8 +1,14 @@
-/* Service worker : l'application s'ouvre même hors connexion.
-   Réseau d'abord (toujours la dernière version), cache en secours. Les appels Google ne sont jamais mis en cache.
-   Changer CACHE à chaque version publiée. */
+/* Service worker : l'application s'ouvre tout de suite, même hors connexion ou sur un réseau faible.
+   En ligne, les fichiers viennent du téléphone. Chaque publication change EDITION (.github/workflows/pages.yml) :
+   la nouvelle version se télécharge en entier, en arrière-plan, puis prend la place de l'ancienne quand
+   l'application passe à l'arrière-plan ou se ferme (js/main.js). Jamais un mélange de deux versions.
+   En local, EDITION reste « locale » : réseau d'abord, pour voir tout de suite ses modifications.
+   Le budget n'est pas ici : il est dans IndexedDB, auquel ce fichier ne touche jamais. */
 
-const CACHE = 'nkap-v4';
+const EDITION = 'locale'; // remplacé à la publication
+// D'autres applications partagent la même adresse (adn2035.github.io) : ne toucher qu'aux caches « nkap- ».
+const PREFIX = 'nkap-';
+const CACHE = PREFIX + EDITION;
 const ASSETS = [
   './',
   './index.html',
@@ -14,6 +20,7 @@ const ASSETS = [
   './icons/icon-512.png',
   './js/main.js',
   './js/config.js',
+  './js/lib/back.js',
   './js/lib/crypto.js',
   './js/lib/dom.js',
   './js/lib/format.js',
@@ -43,32 +50,62 @@ const ASSETS = [
   './js/ui/today.js',
 ];
 
+const PATHS = new Set(ASSETS.map((a) => new URL(a, self.registration.scope).pathname));
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((a) => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  // Tout ou rien : si un fichier manque, l'ancienne version reste. « ?e= » évite une copie dépassée du serveur.
+  event.waitUntil(
+    caches.open(CACHE).then((cache) =>
+      Promise.all(
+        ASSETS.map(async (a) => {
+          const response = await fetch(`${a}?e=${EDITION}`, { cache: 'reload' });
+          if (!response.ok) throw new Error(`${a} : ${response.status}`);
+          await cache.put(a, response);
+        })
+      )
+    )
+  );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'activate') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
+async function fromCache(request) {
+  const cache = await caches.open(CACHE);
+  return (await cache.match(request, { ignoreSearch: true })) || (request.mode === 'navigate' ? cache.match('./index.html') : undefined);
+}
+
+async function fromNetwork(request) {
+  // « no-cache » : on redemande toujours au serveur s'il y a plus récent.
+  const response = await fetch(request, { cache: 'no-cache' });
+  if (response.ok && EDITION === 'locale') {
+    const copy = response.clone();
+    caches.open(CACHE).then((c) => c.put(request, copy)).catch(() => {});
+  }
+  return response;
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
-  event.respondWith(
-    // « no-cache » : on redemande toujours au serveur s'il y a plus récent (pas de vieux module gardé par le navigateur).
-    fetch(request, { cache: 'no-cache' })
-      .then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE).then((c) => c.put(request, copy));
-        }
-        return response;
-      })
-      .catch(() => caches.match(request, { ignoreSearch: true }).then((r) => r || caches.match('./index.html')))
-  );
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (EDITION !== 'locale' && PATHS.has(url.pathname)) {
+    event.respondWith(fromCache(request).then((r) => r || fromNetwork(request)));
+  } else {
+    event.respondWith(fromNetwork(request).catch(async (e) => {
+      const kept = await fromCache(request);
+      if (kept) return kept;
+      throw e;
+    }));
+  }
 });

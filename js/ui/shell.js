@@ -1,6 +1,7 @@
 /* Coque de l'application : barre d'onglets, pile de vues, rafraîchissement quand le coffre change. */
 
 import { h, mount, icon } from '../lib/dom.js';
+import { backButton } from '../lib/back.js';
 import * as vault from '../data/vault.js';
 import { nav } from './nav.js';
 import { L } from '../lib/i18n.js';
@@ -22,6 +23,7 @@ let current = null;
 let content = null;
 let bar = null;
 let subscribed = false;
+let syncBack = null;
 
 const asView = (v) => (v instanceof Node ? { el: v } : v);
 
@@ -43,6 +45,14 @@ function go(id) {
   tab = id;
   stack = [];
   render(true);
+  syncBack?.();
+}
+
+/** Remonte d'un écran : la vue ouverte, puis l'onglet Aujourd'hui. */
+function up() {
+  if (stack.length) stack.pop();
+  else tab = 'today';
+  if (vault.getState() && content?.isConnected) render(true);
 }
 
 export function showApp() {
@@ -53,12 +63,13 @@ export function showApp() {
 
   nav.register({
     go,
-    push: (factory) => { stack.push(factory); render(true); },
-    back: () => { stack.pop(); render(true); },
+    push: (factory) => { stack.push(factory); render(true); syncBack(); },
+    back: () => { stack.pop(); render(true); syncBack(); },
   });
 
   if (!subscribed) {
     subscribed = true;
+    syncBack = backButton({ depth: () => stack.length + (tab === 'today' ? 0 : 1), pop: up });
     vault.onChange(() => {
       if (!vault.getState() || !content?.isConnected) return;
       if (current?.refresh) current.refresh();

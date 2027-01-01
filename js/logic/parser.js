@@ -18,7 +18,7 @@ const KEYWORDS = {
     'souper', 'bistrot', 'brasserie', 'apero', 'verre', 'boulangerie', 'sandwich', 'takeaway', 'a emporter', 'poke',
     'thai', 'chinois', 'indien', 'bouffe',
     'lunch', 'dinner', 'breakfast', 'coffee', 'takeout', 'take out', 'delivery', 'food', 'fast food', 'drinks', 'beer',
-    'pub', 'bakery', 'diner', 'eating out', 'chinese', 'indian', 'mexican', 'wings', 'bubble tea',
+    'pub', 'biere', 'bieres', 'vin', 'bakery', 'diner', 'eating out', 'chinese', 'indian', 'mexican', 'wings', 'bubble tea',
   ],
   courses: [
     'courses', 'epicerie', 'carrefour', 'leclerc', 'auchan', 'lidl', 'aldi', 'monoprix', 'franprix', 'intermarche',
@@ -131,6 +131,9 @@ function findAmount(text) {
   return matches.find((x) => x.hasCurrency) || matches.at(-1);
 }
 
+/** À la dictée, « 12 dollars 50 » s'écrit « 12 $ 50 » : les centimes sont recollés au montant. */
+const joinCents = (text) => text.replace(new RegExp(`(?<![.,]\\d*)(\\d)\\s*(${CURRENCY_WORDS})\\s*(\\d{2})(?![\\d.,%])(?=\\s|$)`, 'i'), '$1,$3 $2');
+
 const hasWord = (haystack, word) => ` ${haystack} `.includes(` ${word} `);
 
 function extractDescription(text, amount) {
@@ -153,7 +156,8 @@ export function learnKey(description) {
 
 export function guessCategory(text, learned = {}) {
   // « restaurant? » ou « sushi, » : la ponctuation collée ne doit pas cacher le mot.
-  const norm = text.replace(/[?!.,;:()"“”«»]+/g, ' ').replace(/\s+/g, ' ').trim();
+  // « l'épicerie », « d'essence » : l'article élidé non plus (fréquent à la dictée).
+  const norm = text.replace(/[?!.,;:()"“”«»]+/g, ' ').replace(/(^|\s)[ldj]['’]/g, '$1').replace(/\s+/g, ' ').trim();
   for (const [key, category] of Object.entries(learned)) if (hasWord(norm, key)) return category;
   for (const { w, category } of KEYWORD_LIST) if (hasWord(norm, w)) return category;
   return 'autres';
@@ -177,7 +181,18 @@ function matchJar(norm, s) {
   return jar?.id || null;
 }
 
+/** Morceaux d'une dictée. Chrome sous Android répète parfois tout le début à chaque morceau :
+    un morceau qui reprend le précédent le remplace, au lieu de doubler le montant. */
+export function joinTranscripts(parts) {
+  let text = '';
+  for (const part of parts.map((p) => p.trim()).filter(Boolean)) {
+    text = part.toLowerCase().startsWith(text.toLowerCase()) ? part : `${text} ${part}`;
+  }
+  return text;
+}
+
 export function parse(text, s) {
+  text = joinCents(text);
   const norm = normalize(text);
   const amount = findAmount(text);
   const accountId = matchAccount(norm, s);

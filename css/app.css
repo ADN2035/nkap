@@ -1099,6 +1099,8 @@ button.row:active {
 
 .card-slot {
   margin-bottom: 26px;
+  /* La réponse et ses boutons s'arrêtent au-dessus de la zone de saisie (today.js, setCard). */
+  scroll-margin: calc(var(--safe-top) + 16px) 0 calc(var(--tabbar) + var(--safe-bottom) + 84px);
 }
 
 .recent {
@@ -1819,6 +1821,12 @@ dialog.sheet.closing::backdrop {
   box-shadow: var(--shadow);
   text-align: left;
   animation: fade-up 0.45s var(--ease) both;
+}
+
+/* Samsung de 360 px : « Nécessités » tient en entier. */
+@media (max-width: 375px) {
+  .jar-tile { padding-inline: 9px; }
+  .jar-tile-name { gap: 5px; font-size: 12.5px; }
 }
 
 .jar-tile:nth-child(2) { animation-delay: 40ms; }

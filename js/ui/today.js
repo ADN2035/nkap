@@ -9,7 +9,7 @@ import { getCategory, getJar, jarName, mainAccount, uid, JARS, categoryJar } fro
 import { makeTx, addTx, removeTx, makeTransfer, resplit } from '../data/ledger.js';
 import { snapshot, insight, chargeKey } from '../logic/budget.js';
 import { nextQuestion } from '../logic/nudges.js';
-import { parse } from '../logic/parser.js';
+import { parse, joinTranscripts } from '../logic/parser.js';
 import { advise, recordComment, claudePrompt } from '../logic/advisor.js';
 import { txRow, categoryPicker, setCategory, sectionLabel, subView } from './common.js';
 import { openEditor, listEditor } from './editors.js';
@@ -46,6 +46,8 @@ let composerEl = null;
 function setCard(next) {
   card = next;
   refreshView?.();
+  // La réponse doit se voir en entier, au-dessus de la zone de saisie.
+  if (next) requestAnimationFrame(() => document.querySelector('.card-slot')?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' }));
 }
 
 export function todayView() {
@@ -62,7 +64,7 @@ export function todayView() {
     h('header', { class: 'today-header' },
       h('p', { class: 'today-date', text: capitalize(weekdayLong(new Date())) }),
       syncPill()),
-    hero, tiles, prompt, tip, slot, more, recent, composerEl);
+    hero, tiles, slot, prompt, tip, more, recent, composerEl);
 
   function refresh() {
     const s = vault.getState();
@@ -180,7 +182,7 @@ function renderTiles(el, snap) {
 /** La bonne question au bon moment (logic/nudges.js) : une seule, qui se règle en une touche. */
 function renderPrompt(el, s, snap) {
   const q = nextQuestion(s, snap);
-  if (unchanged(el, q?.key || '')) return;
+  if (unchanged(el, q ? [q.key, q.title, q.line].join('|') : '')) return;
   if (!q) return el.replaceChildren();
   const dismiss = () => vault.update((st) => { st.dismissed[q.key] = todayISO(); });
   const act = () => {
@@ -299,8 +301,7 @@ function composer(onSubmit) {
       rec.interimResults = true;
       let finalText = '';
       rec.onresult = (e) => {
-        let text = '';
-        for (const r of e.results) text += r[0].transcript;
+        const text = joinTranscripts([...e.results].map((r) => r[0].transcript));
         input.value = text;
         sync();
         if (e.results[e.results.length - 1].isFinal) finalText = text;

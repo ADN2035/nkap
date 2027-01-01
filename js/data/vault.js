@@ -22,6 +22,11 @@ let saveChain = Promise.resolve();
 let pushTimer = null;
 let syncing = null;
 const listeners = new Set();
+let onDisk = null; // empreinte (iv) du fichier tel qu'il est sur l'appareil
+let onSaveError = null;
+// Prévient les autres fenêtres de Nkap (onglet et application installée partagent le même budget).
+const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('nkap') : null;
+channel?.unref?.(); // sous Node, ne retient pas le processus
 
 export const getState = () => state;
 export const getSync = () => ({ ...sync });
@@ -50,6 +55,54 @@ function emit() {
   }
 }
 
+/** `fn(erreur)` est appelée quand un enregistrement échoue, `fn(null)` quand il réussit. */
+export const onSave = (fn) => (onSaveError = fn);
+
+/** Demande à Android de ne pas effacer le budget quand la place manque. Sans effet si c'est déjà accordé. */
+export async function keepStorage() {
+  try {
+    return (await navigator.storage?.persisted?.()) || (await navigator.storage?.persist?.()) || false;
+  } catch {
+    return false;
+  }
+}
+
+/** Reprend le budget de l'appareil si une autre fenêtre l'a changé. Renvoie « same », « updated » ou
+    « replaced » (effacé, verrouillé ou protégé autrement : il faut rouvrir). */
+export async function refreshFromDevice() {
+  if (!state) return 'same';
+  await saveChain;
+  const [f, key] = await Promise.all([idb.get('vault'), idb.get('deviceKey')]);
+  if (!state) return 'same';
+  if (!f) return forget();
+  // Comparé à ce qu'on a écrit, pas à la mémoire : une note pas encore enregistrée ne doit pas être écartée.
+  if (f.data.iv === onDisk) return 'same';
+  for (const k of [dek, key].filter(Boolean)) {
+    try {
+      const next = migrate(await C.decryptJSON(k, f.data));
+      state = next;
+      file = f;
+      onDisk = f.data.iv;
+      dek = k;
+      emit();
+      return 'updated';
+    } catch {
+      /* clé d'avant la protection : on essaie l'autre */
+    }
+  }
+  return forget();
+}
+
+function forget() {
+  file = dek = state = null;
+  return 'replaced';
+}
+
+/** `fn(résultat)` est appelée quand une autre fenêtre a changé le budget. */
+export function onOtherWindow(fn) {
+  channel?.addEventListener('message', () => refreshFromDevice().then(fn, () => {}));
+}
+
 function setSync(patch) {
   sync = { ...sync, ...patch };
   emit();
@@ -59,9 +112,15 @@ export async function hasLocalVault() {
   return Boolean(pending) || Boolean(await idb.get('vault'));
 }
 
+async function writeFile() {
+  const f = file;
+  await idb.set('vault', f);
+  onDisk = f.data.iv;
+}
+
 async function afterOpen(remember, deviceKey) {
   pending = null;
-  await idb.set('vault', file);
+  await writeFile();
   if (remember) await idb.set('deviceKey', deviceKey);
   else await idb.del('deviceKey');
   driveOn = Boolean(await idb.get('driveEnabled')) && drive.isConfigured();
@@ -103,9 +162,10 @@ export async function protect(password, remember) {
   const r = await C.createVault(password, state);
   file = r.file;
   dek = r.dek;
-  await idb.set('vault', file);
+  await writeFile();
   if (remember) await idb.set('deviceKey', await C.toDeviceKey(r.dek));
   else await idb.del('deviceKey');
+  channel?.postMessage('saved');
   emit();
   return r.recoveryKey;
 }
@@ -141,10 +201,15 @@ export function save() {
       if (!state || !dek) return;
       state.updatedAt = Date.now();
       file = { ...file, updatedAt: state.updatedAt, data: await C.encryptJSON(dek, state) };
-      await idb.set('vault', file);
+      await writeFile();
+      channel?.postMessage('saved');
+      onSaveError?.(null);
       schedulePush();
     })
-    .catch((e) => console.error("Échec de l'enregistrement.", e));
+    .catch((e) => {
+      console.error("Échec de l'enregistrement.", e);
+      onSaveError?.(e);
+    });
   return saveChain;
 }
 
@@ -168,6 +233,7 @@ export async function wipeDevice() {
   await saveChain;
   drive.signOut();
   await idb.clear();
+  channel?.postMessage('saved');
   file = dek = state = pending = null;
   driveOn = false;
   emit();
@@ -259,7 +325,7 @@ async function doSync({ interactive = false } = {}) {
       if ((rf.updatedAt || 0) > (file.updatedAt || 0)) {
         state = migrate(remoteState);
         file = rf;
-        await idb.set('vault', file);
+        await writeFile();
         emit();
       } else if ((rf.updatedAt || 0) < (file.updatedAt || 0)) {
         await drive.upload(remote.id, file);

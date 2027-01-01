@@ -39,3 +39,12 @@ test('une charge fixe est comptée une seule fois par mois', () => {
   assert.equal(before, 1);
   assert.equal(s.transactions.filter((t) => t.planned === 'rent').length, 1);
 });
+
+test('une charge ajoutée le jour même est prise sur son pot tout de suite, une seule fois', async () => {
+  const { EDITORS } = await import('../js/ui/editors.js');
+  const s = { ...sampleState(), charges: [] };
+  const value = { name: 'Loyer', amount: 700, day: new Date().getDate() };
+  EDITORS.charges.save(s, value);
+  EDITORS.charges.save(s, value, s.charges[0]);
+  assert.deepEqual(s.transactions.map((t) => t.amount), [700]);
+});

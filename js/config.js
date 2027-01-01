@@ -5,4 +5,4 @@
 // Pour le créer, voir docs/google-drive.md. Ce n'est pas un secret.
 export const GOOGLE_CLIENT_ID = '';
 
-export const APP_VERSION = '1.3.0';
+export const APP_VERSION = '1.4.0';

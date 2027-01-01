@@ -83,8 +83,9 @@ export function logo(className = 'logo') {
 
 /* ---------- Feuilles modales ---------- */
 
-/** Ouvre une feuille. `build(close)` renvoie son contenu. Renvoie la fonction de fermeture. */
-export function openSheet(build, { onClose } = {}) {
+/** Ouvre une feuille. `build(close)` renvoie son contenu. Renvoie la fonction de fermeture.
+    `locked()` vrai : ni le fond ni le geste « retour » ne la ferment (seul `close()` le fait). */
+export function openSheet(build, { onClose, locked = () => false } = {}) {
   const dialog = h('dialog', { class: 'sheet' });
   let closed = false;
   const close = () => {
@@ -99,11 +100,19 @@ export function openSheet(build, { onClose } = {}) {
   };
   dialog.append(h('div', { class: 'sheet-inner' }, h('div', { class: 'grabber', 'aria-hidden': 'true' }), build(close)));
   dialog.addEventListener('click', (e) => {
-    if (e.target === dialog) close();
+    if (e.target === dialog && !locked()) close();
   });
   dialog.addEventListener('cancel', (e) => {
     e.preventDefault();
-    close();
+    if (!locked()) close();
+  });
+  // Android ferme quand même la feuille au deuxième « retour », sans passer par close().
+  dialog.addEventListener('close', () => {
+    if (closed) return;
+    if (locked()) return dialog.showModal();
+    closed = true;
+    dialog.remove();
+    onClose?.();
   });
   document.body.append(dialog);
   dialog.showModal();
@@ -160,6 +169,17 @@ export function countUp(el, from, to, format, duration = 700) {
     if (t < 1 && el.isConnected) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
+}
+
+/** Enregistre un fichier dans les téléchargements. L'adresse reste valable une minute : certains
+    navigateurs Android la lisent après le clic. */
+export function saveFile(blob, name) {
+  const href = URL.createObjectURL(blob);
+  const a = h('a', { href, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 60_000);
 }
 
 /** Met un bouton en attente (« Chiffrement… ») ; renvoie la fonction qui le rétablit. */

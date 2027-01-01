@@ -1,7 +1,7 @@
 /* Réglages : pots et monnaie, budget, relevé, comptes, synchronisation, copilote, sécurité. */
 
 import { L, LANGS, getLang, setLang } from '../lib/i18n.js';
-import { h, icon, toast, confirmSheet, openSheet } from '../lib/dom.js';
+import { h, icon, toast, confirmSheet, openSheet, saveFile } from '../lib/dom.js';
 import { money, money0, plural, todayISO, currencySymbol, dayMonth } from '../lib/format.js';
 import * as vault from '../data/vault.js';
 import { JARS, CURRENCIES } from '../data/model.js';
@@ -149,10 +149,8 @@ function driveSheet(sync) {
 
 function exportBackup() {
   const blob = new Blob([vault.backupText()], { type: 'application/json' });
-  const a = h('a', { href: URL.createObjectURL(blob), download: `nkap-${todayISO()}.coffre.json` });
-  a.click();
-  URL.revokeObjectURL(a.href);
-  toast(L('Sauvegarde chiffrée enregistrée.', 'Encrypted backup saved.'));
+  saveFile(blob, `nkap-${todayISO()}.coffre.json`);
+  toast(L('Sauvegarde envoyée dans tes téléchargements.', 'Backup sent to your downloads.'));
 }
 
 async function lockNow() {
